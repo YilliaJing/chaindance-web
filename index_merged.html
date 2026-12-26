@@ -1,0 +1,727 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  	<title>Breaking the Group Size Barrier: Parameter-Efficient Group Dance Generation with Chain-of-Dancers</title>
+    <style>
+        body {
+            background-color:#ffffff;
+            margin: 0;
+            padding: 0;
+        }
+    
+        header {
+            color: #000000;       
+            padding: 20px;
+            text-align: center;
+        }
+    
+        h1 {
+            margin: 0;
+            font-size: 40px;
+        }    
+        
+        h2 {
+            padding-top: 10px; 
+            color: #3d3d3d;
+            margin: 0 auto; 
+            text-align: center;
+            font-size: 35px;
+        }
+
+        section {
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 20px;
+        }     
+    
+        section:nth-child(even) {
+            background-color: #f6f6f6;
+        }
+    
+        section:nth-child(odd) {
+            background-color: #ffffff;
+        }
+    
+        h3 {
+            font-size: 25px;
+            margin: 20px 0;
+            text-align: center;
+            font-family:'Times New Roman', Times, serif;
+        }
+
+        h4 {
+            font-size: 19px;
+            margin: 25px 0;
+            text-align: center;
+        }
+
+        section p {
+            font-size: 18px;
+            text-align: justify;
+            margin-left: 390px;
+            margin-right: 390px;
+            line-height: 1.5;
+            font-family: 'Noto Sans', sans-serif;
+
+        }
+    
+        header h1 {
+            max-width: 1140px;
+            margin-inline: auto;
+            line-height: 1.15;
+            font-size: clamp(27px, 3.5vw, 40px);
+            text-wrap: balance;
+        }
+
+        .buttons {
+            padding-top: 32px;
+            padding-bottom: 15px;
+        }
+
+        .buttons a {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 23px;
+            border-radius: 999px;
+            background: #1f2328;
+            color: #fff;
+            font: 600 16px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            text-decoration: none;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, .15);
+            transition: background-color .18s ease, box-shadow .18s ease;
+        }
+
+        .buttons a:hover {
+            background: #353c45;
+            box-shadow: 0 4px 9px rgba(15, 23, 42, .2);
+        }
+
+        .buttons a:focus-visible {
+            outline: 3px solid #0969da;
+            outline-offset: 4px;
+        }
+
+        .image-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+    
+        .image-container img {
+            max-width: 60%;
+            height: auto;
+            margin: 10px;
+        }
+    
+        .image-container .subtitle {
+            margin-top: 10px;
+            font-size: 18px;
+            width: 50%;
+            text-align: left;
+            margin-left: 390px;
+            margin-right: 390px;
+            line-height: 1.5;
+        }
+    
+        .video-container {
+            box-sizing: border-box; 
+            margin: 0 auto; 
+            position: relative; 
+            max-width: 90%; 
+            padding: 0 0; 
+            overflow: hidden; 
+            display: flex;
+        }
+
+        .video-container video {
+            width: 100%;  
+            height: auto;  
+            border-radius: 10px; 
+        }
+    
+        .video-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center; 
+            align-items: flex-start; 
+            gap: 10px; 
+            max-width: 1200px; 
+            margin: 0 auto; 
+        }
+
+        .slider-container {
+            display: flex; 
+            transition: all 300ms ease 0s; 
+            gap: 10px;
+        }
+
+        .slider-item {
+            flex: 0 0 auto; 
+            width: calc(50% - 5px); 
+            scroll-snap-align: start; 
+        }
+
+        .slider-navigation-previous,
+        .slider-navigation-next {
+            position: absolute; 
+            top: 50%; 
+            transform: translateY(-50%); 
+            z-index: 10;
+            cursor: pointer; 
+            background-color: #ffffff; 
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease; 
+        }
+
+        .slider-navigation-previous {
+            left: 0px; 
+        }
+
+        .slider-navigation-next {
+            right: 0px; 
+        }
+
+        .slider-navigation-previous svg,
+        .slider-navigation-next svg {
+            width: 15px; 
+            height: 15px;
+            fill: rgb(85, 85, 85); 
+            transition: transform 0.3s ease; 
+        }
+
+        .slider-navigation-previous:hover svg,
+        .slider-navigation-next:hover svg,
+        .slider-pagination .slider-page:hover {
+            transform: scale(1.1); 
+        }
+
+        .slider-navigation-previous:hover,
+        .slider-navigation-next:hover {
+            background-color: #ddd; 
+        }
+
+        .slider-pagination {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+        }
+
+        .slider-pagination .slider-page {
+            background-color: #FFF;
+            width: 10px;  
+            height: 10px;
+            border-radius: 50%;
+            margin: 0 5px;
+            transition: transform 300ms ease;
+            cursor: pointer; 
+        }
+
+        .slider-pagination .slider-page.is-active {
+            transform: scale(1.3);
+        }
+
+        .bibtex {
+            text-align: left;
+            font-size: 16px;
+            font-family: monospace;
+            background-color: #f5f5f5;
+            overflow-x: auto;
+            padding: 5px 15px;
+        }
+
+        @media only screen and (max-width: 768px) {
+            .video-wrapper {
+                flex-direction: column;
+            }
+
+            .video-container {
+                min-width: 100%; 
+                padding: 0 10px; 
+                min-height: auto; 
+            }
+
+            .video-container video {
+                width: 100%; 
+            }
+        }
+
+    </style>
+    
+</head>
+
+<body>
+    <header>
+        <h1>Breaking the Group Size Barrier: Parameter-Efficient Group Dance Generation with Chain-of-Dancers</h1>
+        <p style="margin: 16px 0 20px; font-size: clamp(19px, 2vw, 24px); line-height: 1.3; color: #374151;">Accepted at <strong>NeurIPS 2026</strong></p>
+        <div id="author-list">
+            <div style="font-family: 'Times New Roman', Times, serif; color: #000; text-align: center; font-size: clamp(18px, 2vw, 25px); line-height: 1.2;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em 1.25em; font-size: 1.08em; font-weight: bold; margin-bottom: 0.15em;">
+                    <span>Jing Xu</span>
+                    <span>Cunjian Chen<sup style="font-size: 0.7em; line-height: 0;">*</sup></span>
+                    <span>Qiuhong Ke</span>
+                </div>
+                Department of Data Science and Artificial Intelligence<br>
+                Faculty of Information Technology<br>
+                Monash University
+            </div>
+        </div>
+
+        <div class="buttons">
+            <a href="https://github.com/YilliaJing/ChainDance" target="_blank" rel="noopener noreferrer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.084-.73.084-.73 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57A12 12 0 0 0 24 12.297c0-6.627-5.373-12-12-12"/>
+                </svg>
+                <span>GitHub Code</span>
+            </a>
+        </div>
+    </header>
+
+
+    <section>
+        <h2>Abstract</h2>
+        <p>Group dance generation aims to synthesize coordinated multi-dancer choreography from music, with broad applications in animation and interactive content creation. This task requires modeling dense inter-person dependencies to ensure spatial coordination, while naturally preserving individual dancer identities. Existing approaches model all dancers jointly with end-to-end transformers, which tie the architecture to a fixed group size and entangle per-dancer identities across frames. We propose <strong>ChainDance</strong>, a scalable framework that <em>reformulates</em> group dance generation as a <i>Chain-of-Dancers</i>: a sequential decomposition over per-dancer conditional distributions, allowing a single model to scale across variable group sizes without retraining and naturally preserving per-dancer identity. Built on a frozen single-dancer diffusion backbone, ChainDance introduces two lightweight modules: a <strong>Role-Aware Text Encoder</strong> (RATE) for per-dancer semantic conditioning, and a <strong>Group-Aware Motion Encoder</strong> (GAME) that aggregates previously generated dancers via a distance-weighted graph convolutional network, and incorporates a training-free noise optimization procedure at inference time to enforce global spatial coherence. Experiments on AIOZ-GDance demonstrate that ChainDance achieves state-of-the-art motion quality and group coordination while structurally preserving per-dancer identity, with <span style="white-space: nowrap;">3&ndash;4&times;</span> fewer parameters and requiring <span style="white-space: nowrap;">3&ndash;6&times;</span> less training time compared to prior approaches.</p>
+    </section>
+
+    <section>
+        <h2>Generation Across Different Group Sizes</h2>
+        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+            <div>
+            <h4 style="text-align: center;"><span style="color: rgb(84, 84, 247);">2</span>-Dancers</h4>
+            <div class="video-container" style="width: 640px; height: 380px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/2.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+            
+            <div>
+            <h4 style="text-align: center;"><span style="color: rgb(84, 84, 247);">3</span>-Dancers</h4>
+            <div class="video-container" style="width: 640px; height: 380px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/3.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+        </div>
+        
+        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
+            <div>
+            <h4 style="text-align: center;"><span style="color: rgb(84, 84, 247);">4</span>-Dancers</h4>
+            <div class="video-container" style="width: 640px; height: 380px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/4.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+            
+            <div>
+            <h4 style="text-align: center;"><span style="color: rgb(84, 84, 247);">5</span>-Dancers</h4>
+            <div class="video-container" style="width: 640px; height: 380px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/5.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+
+            <div>
+            <h4 style="text-align: center;"><span style="color: rgb(84, 84, 247);">6</span>-Dancers</h4>
+            <div class="video-container" style="width: 640px; height: 380px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/6.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+
+            <div>
+            <h4 style="text-align: center;"><span style="color: rgb(84, 84, 247);">7</span>-Dancers</h4>
+            <div class="video-container" style="width: 640px; height: 380px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/7.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+        </div>
+  
+        
+            <div class="slider-navigation-previous">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="45.63,75.8 0.375,38.087 45.63,0.375 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-navigation-next">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="0.375,0.375 45.63,38.087 0.375,75.8 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-pagination">
+                <div class="slider-page" data-index="0"></div>
+                <div class="slider-page" data-index="1"></div>
+                <div class="slider-page" data-index="2"></div>
+                <div class="slider-page" data-index="3"></div>
+            </div>
+        </div>
+
+        
+            <div class="slider-navigation-previous">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="45.63,75.8 0.375,38.087 45.63,0.375 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-navigation-next">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="0.375,0.375 45.63,38.087 0.375,75.8 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-pagination">
+                <div class="slider-page" data-index="0"></div>
+                <div class="slider-page" data-index="1"></div>
+                <div class="slider-page" data-index="2"></div>
+                <div class="slider-page" data-index="3"></div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Generation Across Different Music</h2>
+
+        <div style="display: flex; justify-content: center; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+            <div style="width: 480px;">
+                <h4 style="text-align: center; margin: 6px 0 8px 0; font-size: 19px; color: #333; font-weight: 500;">
+                    <span style="color: rgb(84, 84, 247);">(a) Rap</span>
+                </h4>
+                <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                    <video autoplay loop muted controls style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
+                        <source src="resources/generate/music-4-1.mp4" type="video/mp4">
+                        <source src="resources/music-4-1.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </div>
+
+            <div style="width: 480px;">
+                <h4 style="text-align: center; margin: 6px 0 8px 0; font-size: 19px; color: #333; font-weight: 500;">
+                    <span style="color: rgb(84, 84, 247);">(b) Pop</span> <span style="color: #999; font-weight: 400;">(Sample 1)</span>
+                </h4>
+                <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                    <video autoplay loop muted controls style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
+                        <source src="resources/generate/music-4-2.mp4" type="video/mp4">
+                        <source src="resources/music-4-2.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </div>
+            
+            <div style="width: 480px;">
+                <h4 style="text-align: center; margin: 6px 0 8px 0; font-size: 19px; color: #333; font-weight: 500;">
+                    <span style="color: rgb(84, 84, 247);">(c) Pop</span> <span style="color: #999; font-weight: 400;">(Sample 2)</span>
+                </h4>
+                <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                    <video autoplay loop muted controls style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
+                        <source src="resources/generate/music-4-3.mp4" type="video/mp4">
+                        <source src="resources/music-4-3.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin: 12px auto 0; font-size: 16px; color: #333; max-width: 1480px; line-height: 1.5;">
+            <strong>(a)</strong> Driven by a Rap track, ChainDance produces sharp, rhythm-aligned movements with strong upper-body accents. <strong>(b)</strong> and <strong>(c)</strong> are generated from two different Pop tracks, both showing smoother, melody-driven motions yet with distinct choreography styles. <strong>This demonstrates that ChainDance not only adapts across different music genres, but also produces diverse choreographies within the same genre, capturing fine-grained musical variations rather than relying on coarse genre labels.</strong>
+        </div>
+
+        <div class="slider-navigation-previous">
+            <svg viewBox="0 0 50 80" xml:space="preserve">
+                <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="45.63,75.8 0.375,38.087 45.63,0.375 "></polyline>
+            </svg>
+        </div>
+        <div class="slider-navigation-next">
+            <svg viewBox="0 0 50 80" xml:space="preserve">
+                <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="0.375,0.375 45.63,38.087 0.375,75.8 "></polyline>
+            </svg>
+        </div>
+        <div class="slider-pagination">
+            <div class="slider-page" data-index="0"></div>
+            <div class="slider-page" data-index="1"></div>
+            <div class="slider-page" data-index="2"></div>
+            <div class="slider-page" data-index="3"></div>
+        </div>
+</section>
+
+    <section>
+        <h2>Generation Across Different Text Prompts</h2>
+
+        <div style="display: flex; justify-content: center; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+            
+            <div style="width: 480px;">
+                <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                    <video autoplay loop muted controls style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
+                        <source src="resources/generate/label-4-1.mp4" type="video/mp4">
+                        <source src="resources/label-4-1.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="video-caption" style="width: 100%; margin: 8px 0 0 12px; font-size: 16px; line-height: 1.4; color: #333; text-align: left;">A group of four dancers begins with lifted-arm poses, then moves into synchronized overhead circles and outward arm extensions. They transition into mirrored upper-body accents and finish with steady rhythmic arm hits and coordinated body bounces.</p>
+            </div>
+
+            <div style="width: 480px;">
+                <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                    <video autoplay loop muted controls style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
+                        <source src="resources/generate/label-4-2.mp4" type="video/mp4">
+                        <source src="resources/label-4-2.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="video-caption" style="width: 100%; margin: 8px 0 0 12px; font-size: 16px; line-height: 1.4; color: #333; text-align: left;">A group of four dancers begins with small arm openings and light traveling steps, then transitions into compact crossed-arm hits and synchronized bounces. The sequence continues with hands-on-hip grooves and side-to-side weight shifts, and ends in a tight centered pose.</p>
+            </div>
+            
+            <div style="width: 480px;">
+                <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                    <video autoplay loop muted controls style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
+                        <source src="resources/generate/label-4-3.mp4" type="video/mp4">
+                        <source src="resources/label-4-3.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="video-caption" style="width: 100%; margin: 8px 0 0 12px; font-size: 16px; line-height: 1.4; color: #333; text-align: left;">A group of four dancers begins with compact chest-level arm motions, then transitions into outward arm accents and small synchronized steps. The sequence continues with hands-on-hip grooves and side-to-side weight shifts, ending in a steady, tightly aligned formation.</p>
+            </div>
+
+        </div>
+
+        <div class="slider-navigation-previous">
+            <svg viewBox="0 0 50 80" xml:space="preserve">
+                <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="45.63,75.8 0.375,38.087 45.63,0.375 "></polyline>
+            </svg>
+        </div>
+        <div class="slider-navigation-next">
+            <svg viewBox="0 0 50 80" xml:space="preserve">
+                <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="0.375,0.375 45.63,38.087 0.375,75.8 "></polyline>
+            </svg>
+        </div>
+        <div class="slider-pagination">
+            <div class="slider-page" data-index="0"></div>
+            <div class="slider-page" data-index="1"></div>
+            <div class="slider-page" data-index="2"></div>
+            <div class="slider-page" data-index="3"></div>
+        </div>
+
+    </section>
+
+    <section>
+        <h2>Comparison with Baselines</h2>
+
+        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+            <div>
+            <h4 style="text-align: center; margin: 6px 0 8px 0; font-size: 19px; color: #333; font-weight: 500;">
+                <span style="color: rgb(84, 84, 247);">(a) GCD</span>
+            </h4>
+            <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/GCD.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+
+            <div>
+            <h4 style="text-align: center; margin: 6px 0 8px 0; font-size: 19px; color: #333; font-weight: 500;">
+                <span style="color: rgb(84, 84, 247);">(b) TCDiff</span>
+            </h4>
+            <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls
+                       style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                    <source src="resources/generate/TCDiff.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+            
+            <div>
+            <h4 style="text-align: center; margin: 6px 0 8px 0; font-size: 19px; color: #333; font-weight: 500;">
+                <span style="color: rgb(84, 84, 247);">(c) ChainDance</span>
+            </h4>
+            <div class="video-container" style="width: 480px; height: 270px; overflow: hidden; border-radius: 8px;">
+                <video autoplay loop muted controls style="width: 100%; height: auto; object-fit: cover; object-position: center top;">
+                <source src="resources/generate/ours.mp4" type="video/mp4">
+                </video>
+            </div>
+            </div>
+
+        </div>
+
+        <div style="text-align: center; margin: 12px auto 0; font-size: 16px; color: #333; max-width: 1480px; line-height: 1.5;">
+            (a) In GCD, body overlap between the purple and blue dancers appears in the middle portion of the video, while occlusion between the yellow and green dancers becomes noticeable in the latter half. (b) TCDiff also exhibits mild body overlap between the purple and blue dancers in the later part of the video. (c) In contrast, ChainDance produces collision-free trajectories with clear spatial separation between all dancers throughout the sequence, while preserving consistent identity and harmonious group formation.
+        </div>
+  
+        
+            <div class="slider-navigation-previous">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="45.63,75.8 0.375,38.087 45.63,0.375 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-navigation-next">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="0.375,0.375 45.63,38.087 0.375,75.8 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-pagination">
+                <div class="slider-page" data-index="0"></div>
+                <div class="slider-page" data-index="1"></div>
+                <div class="slider-page" data-index="2"></div>
+                <div class="slider-page" data-index="3"></div>
+            </div>
+        </div>
+
+        
+            <div class="slider-navigation-previous">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="45.63,75.8 0.375,38.087 45.63,0.375 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-navigation-next">
+                <svg viewBox="0 0 50 80" xml:space="preserve">
+                    <polyline stroke-width=".5em" stroke-linecap="round" stroke-linejoin="round" points="0.375,0.375 45.63,38.087 0.375,75.8 "></polyline>
+                </svg>
+            </div>
+            <div class="slider-pagination">
+                <div class="slider-page" data-index="0"></div>
+                <div class="slider-page" data-index="1"></div>
+                <div class="slider-page" data-index="2"></div>
+                <div class="slider-page" data-index="3"></div>
+            </div>
+        </div>
+    </section>
+
+    
+    
+    <section>
+        <h2>Framework</h2>
+        <div class="image-container">
+            <img src="resources/pipeline.png" alt="Image 2">
+            <p>
+                Our method comprises three components: (1) lightweight multimodal adapters that condition not only on music but also on inter-dancer motion and text to enable interactions and inject group semantics, (2) a pair-wise training strategy that enables scalable synthesis, and (3) training-free diffusion-based global optimization that refines spatial coordination at inference.
+            <p>
+        </div>
+    </section>
+
+    <section>
+        <h2>Chain-of-Dancers Generation</h2>
+        <div class="image-container">
+            <img src="resources/flow.png" alt="Image 3">
+            <p>
+                At inference, ChainDance generates dancers sequentially and refines global consistency via diffusion-based optimization. The sequence of next dancer is conditioned on the previous generated one and repeat until the whole group is complete. After that, calculate the global penalty score and regenerate until meet the ideal value of L. All pairs share the weights of the text and inter-dancer motion adapters.
+            <p>
+        </div>
+    </section>
+
+    <section>
+        <h2>User Study</h2>
+        <div class="image-container">
+            <img src="resources/userstudy.png" alt="Image 4">
+            <p style="text-align:center; font-size:18px; margin-top:12px;">
+          Figure R1. User Study Results.
+        </p>
+            <p>
+                We invited 30 participants in our target user demographic to blindly rank ChainDance against three baselines on motion realism, music correlation, formation aesthetics, and dancer harmony. As shown above, ChainDance is consistently preferred across all four dimensions, producing more realistic motion, better music synchronization, and more harmonious group formations.
+            <p>
+        </div>
+    </section>
+
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            var sliderContainers = document.querySelectorAll('.video-container');
+
+            sliderContainers.forEach(function(container, containerIndex) {
+                var currentIndex = 0;
+                var sliderItems = container.querySelectorAll('.slider-item');
+                var sliderContainer = container.querySelector('.slider-container');
+                
+                var prevNav = container.querySelector('.slider-navigation-previous');
+                var nextNav = container.querySelector('.slider-navigation-next');
+                var paginationDots = container.querySelectorAll('.slider-page');
+
+                function updateSlider() {
+                    var itemWidth = container.offsetWidth / 2;
+                    sliderItems.forEach(function(item) {
+                        item.style.width = `${itemWidth}px`;
+                    });
+                    
+                    var clonedItems = container.querySelectorAll('.cloned');
+                    clonedItems.forEach(function(cloned) {
+                        cloned.remove();
+                    });
+
+                    var cloneCount = Math.ceil(container.offsetWidth / itemWidth);
+
+                    for (var i = 0; i < cloneCount; i++) {
+                        if (sliderItems[i]) {
+                            var clone = sliderItems[i].cloneNode(true);
+                            clone.classList.add('cloned');
+                            sliderContainer.appendChild(clone);
+                        }
+                    }
+                    
+                    var totalItems = sliderItems.length + cloneCount;
+                    if (sliderContainer) {
+                        sliderContainer.style.width = `${totalItems * itemWidth}px`;
+                    }
+
+                    updateSliderPosition(currentIndex);
+                }
+
+                function updateSliderPosition(index) {
+                    if (!sliderContainer) {
+                        console.log('sliderContainer is null');
+                        return;
+                    }
+
+                    var itemWidth = container.offsetWidth / 2; 
+                    var newTranslateX = -(index * itemWidth);
+                    sliderContainer.style.transform = `translateX(${newTranslateX}px)`;
+                }
+
+                function updatePagination(index) {
+                    paginationDots.forEach(function(dot, dotIndex) {
+                        dot.classList.toggle('is-active', dotIndex === index);
+                    });
+                }
+
+                if (prevNav) {
+                    prevNav.addEventListener('click', function() {
+                        console.log("Left arrow clicked");
+                        currentIndex = (currentIndex > 0) ? currentIndex - 1 : sliderItems.length - 1;
+                        updateSliderPosition(currentIndex);
+                        updatePagination(currentIndex);
+                    });
+                }
+
+                if (nextNav) {
+                    nextNav.addEventListener('click', function() {
+                        console.log("Right arrow clicked");
+                        currentIndex = (currentIndex < sliderItems.length - 1) ? currentIndex + 1 : 0;
+                        updateSliderPosition(currentIndex);
+                        updatePagination(currentIndex);
+                    });
+                }
+
+                paginationDots.forEach(function(dot, index) {
+                    dot.addEventListener('click', function() {
+                        currentIndex = index;
+                        updateSliderPosition(currentIndex);
+                        updatePagination(currentIndex);
+                    });
+                });
+
+                updateSlider();
+
+                window.addEventListener('resize', updateSlider);
+            });
+        });
+
+    </script>
+
+</body>
+
+</html>
